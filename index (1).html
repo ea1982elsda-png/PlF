@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plantão Fácil</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #1f2937;
+      --muted: #64748b;
+      --primary: #0f766e;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --primary: #14b8a6;
+    }
+    body { background: var(--bg); color: var(--text); transition: background 0.3s, color 0.3s; }
+    .surface { background: var(--surface); }
+    .surface-2 { background: var(--surface-2); }
+    .border-soft { border-color: var(--border); }
+    .text-muted { color: var(--muted); }
+    .tab-active { color: var(--primary); border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, white); }
+    [data-theme="dark"] .tab-active { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+    .pill {
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: .5rem 1rem;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .35rem;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .pill.active-yes { background: #dcfce7 !important; border-color: #86efac !important; color: #166534 !important; }
+    .pill.active-no { background: #fee2e2 !important; border-color: #fca5a5 !important; color: #991b1b !important; }
+    .pill.active-unknown { background: #e0f2fe !important; border-color: #7dd3fc !important; color: #075985 !important; }
+    .subtab-active { background: var(--primary); color: white; border-color: var(--primary); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: .25rem .55rem;
+      border-radius: 9999px;
+      font-size: .72rem;
+      font-weight: 700;
+    }
+    .hidden-panel { display: none; }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .mini-input {
+      width: 100%;
+      padding: .7rem .8rem;
+      border: 1px solid var(--border);
+      border-radius: .75rem;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .mini-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col">
+
+  <header class="bg-teal-700 text-white shadow-md p-4 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-wide flex items-center gap-2">
+          <i class="fa-solid fa-users-gear"></i>Plantão Fácil
+        </h1>
+        <p class="text-xs text-teal-100 mt-1 italic font-medium">
+          <i class="fa-solid fa-heart-pulse text-rose-300 mr-1 animate-pulse"></i> 
+          Equilíbrio na escala, leveza no cuidar. O plantão se torna fácil quando a força da equipe é dividida com justiça.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="compartilharPorWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-lg text-sm font-bold flex items-center shadow-sm min-h-[40px]">
+          <i class="fa-brands fa-whatsapp mr-1.5 text-base"></i> WhatsApp
+        </button>
+        <button onclick="compartilharPorEmail()" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-2 rounded-lg text-sm font-bold flex items-center shadow-sm min-h-[40px]">
+          <i class="fa-solid fa-envelope mr-1.5"></i> E-mail
+        </button>
+        <button id="themeToggle" class="bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-2 rounded-lg text-sm font-semibold min-h-[40px]">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="surface border-b border-soft sticky top-[148px] sm:top-[88px] z-10 shadow-sm">
+    <div class="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-5">
+      <button onclick="switchTab('cadastro')" id="btn-cadastro" class="tab-btn py-3 px-2 text-sm md:text-base font-semibold border-b-2 tab-active">
+        <i class="fa-solid fa-bed-pulse mr-2"></i>Cadastro
+      </button>
+      <button onclick="switchTab('equitativa')" id="btn-equitativa" class="tab-btn py-3 px-2 text-sm md:text-base font-semibold border-b-2 border-transparent text-slate-500">
+        <i class="fa-solid fa-scale-balanced mr-2"></i>Divisão Igualitária
+      </button>
+      <button onclick="switchTab('complexidade')" id="btn-complexidade" class="tab-btn py-3 px-2 text-sm md:text-base font-semibold border-b-2 border-transparent text-slate-500">
+        <i class="fa-solid fa-stethoscopes mr-2"></i>Por Complexidade
+      </button>
+      <button onclick="switchTab('dispositivos')" id="btn-dispositivos" class="tab-btn py-3 px-2 text-sm md:text-base font-semibold border-b-2 border-transparent text-slate-500">
+        <i class="fa-solid fa-notes-medical mr-2"></i>Dispositivos
+      </button>
+      <button onclick="switchTab('pendencias')" id="btn-pendencias" class="tab-btn py-3 px-2 text-sm md:text-base font-semibold border-b-2 border-transparent text-slate-500">
+        <i class="fa-solid fa-file-circle-exclamation mr-2"></i>Pendências
+      </button>
+    </div>
+  </nav>
+
+  <main class="flex-grow p-4 max-w-6xl mx-auto w-full space-y-6">
+    <section class="card-grid">
+      <div class="surface rounded-xl shadow-sm border border-soft p-4">
+        <p class="text-xs text-muted uppercase tracking-wider font-bold">Pacientes Ativos</p>
+        <div id="resumoAtivos" class="text-2xl font-black mt-2 text-teal-600">0</div>
+      </div>
+      <div class="surface rounded-xl shadow-sm border border-soft p-4">
+        <p class="text-xs text-muted uppercase tracking-wider font-bold">Total Dispositivos</p>
+        <div id="resumoDispositivos" class="text-2xl font-black mt-2 text-blue-600">0</div>
+      </div>
+      <div class="surface rounded-xl shadow-sm border border-soft p-4">
+        <p class="text-xs text-muted uppercase tracking-wider font-bold">Total Pendências</p>
+        <div id="resumoPendencias" class="text-2xl font-black mt-2 text-amber-600">0</div>
+      </div>
+      <div class="surface rounded-xl shadow-sm border border-soft p-4">
+        <p class="text-xs text-muted uppercase tracking-wider font-bold">Histórico de Saída</p>
+        <div id="resumoHistorico" class="text-2xl font-black mt-2 text-rose-600">0</div>
+      </div>
+    </section>
+
+    <section id="tab-cadastro" class="space-y-6">
+      <div class="surface p-6 rounded-xl shadow-sm border border-soft">
+        <h2 class="text-lg font-bold mb-4"><i class="fa-solid fa-bed text-teal-600 mr-2"></i>Cadastro do Paciente e Leito</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div><label class="block text-sm font-medium mb-1">Nome do paciente</label><input id="cad-nome" class="mini-input" placeholder="Ex: Maria da Silva"></div>
+          <div><label class="block text-sm font-medium mb-1">Leito</label><input id="cad-leito" class="mini-input" placeholder="Ex: 203 B"></div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Setor</label>
+            <select id="cad-setor" class="mini-input" onchange="onChangeSetor(this.value)">
+              <option value="">Selecione o setor...</option>
+              <option value="Clínica Médica">Clínica Médica</option>
+              <option value="Cirúrgica">Cirúrgica</option>
+              <option value="UTI">UTI</option>
+              <option value="Pediatria">Pediatria</option>
+              <option value="UTI Pediátrica">UTI Pediátrica</option>
+              <option value="Outros">Outros</option>
+            </select>
+            <input id="cad-setor-outros" class="mini-input mt-2 hidden-panel" placeholder="Escreva qual setor...">
+          </div>
+          <div><label class="block text-sm font-medium mb-1">Profissional responsável</label><input id="cad-responsavel" class="mini-input" placeholder="Ex: Técnico João"></div>
+          <div class="md:col-span-2"><label class="block text-sm font-medium mb-1">Complexidade assistencial do paciente</label><input id="cad-complexidade" class="mini-input" placeholder="Ex: Mínimo, Intermediário, Alta dependência, Intensivo"></div>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-sm font-medium mb-2">Alergias</label>
+            <div class="flex flex-wrap gap-2" data-toggle-group="alergia">
+              <button type="button" class="pill" data-value="Não">Não</button>
+              <button type="button" class="pill" data-value="Sim">Sim</button>
+              <button type="button" class="pill" data-value="Desconhecido">Desconhecido</button>
+            </div>
+            <div id="alergia-detalhes-box" class="mt-3 p-3 surface-2 border border-soft rounded-lg space-y-3 hidden-panel">
+              <div>
+                <label class="block text-xs font-bold uppercase text-muted mb-1">Qual?</label>
+                <input id="cad-alergia-qual" class="mini-input text-sm" placeholder="Ex: Dipirona, contraste...">
+              </div>
+              <label class="flex items-center gap-2 font-bold text-sm text-rose-600 cursor-pointer">
+                <input type="checkbox" id="cad-alergia-latex" class="rounded text-rose-600 border-soft">
+                <i class="fa-solid fa-hand-dots"></i> Alergia a Látex
+              </label>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Tipo de Vigilância (Sim/Não)</label>
+            <div class="flex flex-wrap gap-2" data-toggle-group="vigilancia">
+              <button type="button" class="pill" data-value="Não">Não</button>
+              <button type="button" class="pill" data-value="Sim">Sim</button>
+            </div>
+            <div id="vigilancia-tipos-box" class="mt-3 p-3 surface-2 border border-soft rounded-lg space-y-2 hidden-panel">
+              <p class="text-xs font-bold text-muted uppercase">Opções de Isolamento (Múltipla Seleção):</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="pill btn-vig-tipo" data-tipo="Contato" data-color="yellow" onclick="toggleVigTipo(this)"><i class="fa-solid fa-handshake-slash mr-1"></i>Contato</button>
+                <button type="button" class="pill btn-vig-tipo" data-tipo="Gotícula" data-color="red" onclick="toggleVigTipo(this)"><i class="fa-solid fa-head-side-cough mr-1"></i>Gotícula</button>
+                <button type="button" class="pill btn-vig-tipo" data-tipo="Aerossóis" data-color="blue" onclick="toggleVigTipo(this)"><i class="fa-solid fa-wind mr-1"></i>Aerossóis</button>
+                <button type="button" class="pill btn-vig-tipo" data-tipo="Reverso" data-color="grey" onclick="toggleVigTipo(this)"><i class="fa-solid fa-shield-halved mr-1"></i>Reverso</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Notificação para V.E.</label>
+            <div class="flex flex-wrap gap-2" data-toggle-group="notificacao">
+              <button type="button" class="pill" data-value="Não">Não</button>
+              <button type="button" class="pill" data-value="Sim">Sim</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Cuidados paliativos</label>
+            <div class="flex flex-wrap gap-2" data-toggle-group="paliativos">
+              <button type="button" class="pill" data-value="Não">Não</button>
+              <button type="button" class="pill" data-value="Sim">Sim</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="paliativos-fields" class="mt-5 hidden-panel grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div><label class="block text-sm font-medium mb-1">Aceite pelo familiar</label><input id="cad-paliativo-familiar" class="mini-input" placeholder="Ex: Filha Ana Souza"></div>
+          <div><label class="block text-sm font-medium mb-1">Médico responsável</label><input id="cad-paliativo-medico" class="mini-input" placeholder="Ex: Dr. Carlos Mendes"></div>
+          <div><label class="block text-sm font-medium mb-1">CRM do médico</label><input id="cad-paliativo-crm" class="mini-input" placeholder="Ex: 123456-SP"></div>
+        </div>
+
+        <div class="mt-5">
+          <label class="block text-sm font-medium mb-2">Situação de saída</label>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2" data-toggle-group="saida">
+            <button type="button" class="pill" data-value="Internado">Internado</button>
+            <button type="button" class="pill" data-value="Alta hospitalar">Alta hospitalar</button>
+            <button type="button" class="pill" data-value="Evasão">Evasão</button>
+            <button type="button" class="pill" data-value="Desistência de tratamento">Desistência</button>
+          </div>
+        </div>
+
+        <div id="termo-desistencia-box" class="mt-4 hidden-panel">
+          <label class="block text-sm font-medium mb-2">Houve assinatura de termo?</label>
+          <div class="flex flex-wrap gap-2" data-toggle-group="termo">
+            <button type="button" class="pill" data-value="Não">Não</button>
+            <button type="button" class="pill" data-value="Sim">Sim</button>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <label class="block text-sm font-medium mb-1">Religiosidade / fé professada</label>
+          <input id="cad-religiao" class="mini-input" placeholder="Ex: Testemunha de Jeová, Católica...">
+        </div>
+
+        <div id="jeova-box" class="mt-4 hidden-panel">
+          <label class="block text-sm font-medium mb-2">Paciente Testemunha de Jeová aceita doar/receber sangue?</label>
+          <div class="flex flex-wrap gap-2" data-toggle-group="sangue">
+            <button type="button" class="pill" data-value="Não">Não</button>
+            <button type="button" class="pill" data-value="Sim">Sim</button>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <label class="block text-sm font-medium mb-1">Observações gerais</label>
+          <textarea id="cad-obs" rows="3" class="mini-input" placeholder="Observações do plantão..."></textarea>
+        </div>
+
+        <button id="btn-salvar-cadastro" onclick="salvarPaciente()" class="w-full mt-5 bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-4 rounded-lg shadow-md min-h-[48px]">
+          Salvar Paciente no Leito
+        </button>
+      </div>
+
+      <div class="surface p-6 rounded-xl shadow-sm border border-soft">
+        <h3 class="text-md font-bold mb-3 text-teal-600"><i class="fa-solid fa-clipboard-list mr-2"></i>Pacientes Ativos Cadastrados</h3>
+        <div id="lista-pacientes" class="space-y-3"></div>
+      </div>
+
+      <div class="surface p-6 rounded-xl shadow-sm border border-soft">
+        <h3 class="text-md font-bold mb-3 text-rose-600"><i class="fa-solid fa-clock-rotate-left mr-2"></i>Histórico de Saídas / Desligamentos</h3>
+        <div id="lista-historico" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <section id="tab-equitativa" class="hidden-panel space-y-6">
+      <div class="surface p-6 rounded-xl shadow-sm border border-soft">
+        <h2 class="text-lg font-bold mb-4"><i class="fa-solid fa-calculator text-teal-600 mr-2"></i>Divisão por Número Total de Leitos</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Total de pacientes/leitos ativos</label>
+            <input type="number" id="eq-pacientes" min="1" placeholder="Ex: 24" class="mini-input">
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Colaboradores escalados</label>
+            <input type="number" id="eq-plantao" min="1" placeholder="Ex: 5" class="mini-input">
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-3 mt-4">
+          <button onclick="usarPacientesAtivos()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg font-bold min-h-[44px]">Usar do Cadastro</button>
+          <button onclick="calcularDivisaoEquitativa()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-4 rounded-lg shadow-md min-h-[44px]">Calcular Escala Justa</button>
+        </div>
+      </div>
+      <div id="resultado-equitativa" class="hidden-panel surface p-6 rounded-xl shadow-sm border border-soft">
+        <h3 class="text-md font-bold mb-3"><i class="fa-solid fa-user-group text-teal-600 mr-2"></i>Distribuição Sugerida</h3>
+        <div id="lista-equitativa" class="divide-y divide-slate-200 dark:divide-slate-700"></div>
+      </div>
+    </section>
+
+    <section id="tab-complexidade" class="hidden-panel space-y-6">
+      <div class="surface p-6 rounded-xl shadow-sm border border-soft">
+        <h2 class="text-lg font-bold mb-4"><i class="fa-solid fa-layer-group text-teal-600 mr-2"></i>Dimensionamento por Grau de Complexidade</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="surface-2 p-3 rounded-lg border border-soft">
+            <label class="block text-xs font-bold uppercase tracking-wider text-green-600">Mínimo (Peso 1)</label>
+            <input type="number" id="comp-minimo" min="0" value="0" class="mini-input mt-1">
+          </div>
+          <div class="surface-2 p-3 rounded-lg border border-soft">
+            <label class="block text-xs font-bold uppercase tracking-wider text-blue-600">Intermediário (Peso 2)</label>
+            <input type="number" id="comp-intermediario" min="0" value="0" class="mini-input mt-1">
+          </div>
+          <div class="surface-2 p-3 rounded-lg border border-soft">
+            <label class="block text-xs font-bold uppercase tracking-wider text-amber-600">Alta dependência / Semi (Peso 3)</label>
+            <input type="number" id="comp-alta" min="0" value="0" class="mini-input mt-1">
+          </div>
+          <div class="surface-2 p-3 rounded-lg border border-soft">
+            <label class="block text-xs font-bold uppercase tracking-wider text-red-600">Intensivo (Peso 4)</label>
+            <input type="number" id="comp-intensivo" min="0" value="0" class="mini-input mt-1">
+          </div>
+        </div>
+        <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Profissionais no Plantão</label>
+            <input type="number" id="comp-equipe" min="1" placeholder="Ex: 4" class="mini-input">
+          </div>
+          <div class="flex items-end">
+            <button onclick="importarComplexidadeDoCadastro()" class="w-full bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg font-bold min-h-[44px]">Puxar Dados do Cadastro</button>
+          </div>
+        </div>
+        <button onclick="calcularDivisaoComplexidade()" class="w-full mt-5 bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-4 rounded-lg shadow-md min-h-[44px]">Balancear Carga de Trabalho</button>
+      </div>
+      <div id="resultado-complexidade" class="hidden-panel surface p-6 rounded-xl shadow-sm border border-soft">
+        <h3 class="text-md font-bold mb-3"><i class="fa-solid fa-chart-pie text-teal-600 mr-2"></i>Equilíbrio Crítico de Carga Física</h3>
+        <div id="lista-complexidade" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <section id="tab-dispositivos" class="hidden-panel space-y-6">
+      <div class="surface p-6 rounded-xl shadow-sm border border-soft">
+        <h2 class="text-lg font-bold mb-4"><i class="fa-solid fa-notes-medical text-teal-600 mr-2"></i>Controle de Dispositivos</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Selecione o Paciente</label>
+            <select id="disp-paciente" class="mini-input" onchange="carregarDispositivosDoPaciente()"></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Outros Dispositivos</label>
+            <input id="disp-outros" class="mini-input" placeholder="Ex: Dreno pleural...">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4" id="dispositivos-container"></div>
+        <button onclick="salvarDispositivos()" class="w-full mt-5 bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-4 rounded-lg shadow-md min-h-[44px]">Salvar Dispositivos</button>
+      </div>
+      <div class="surface p-6 rounded-xl shadow-sm border border-soft">
+        <h3 class="text-md font-bold mb-3 text-teal-600"><i class="fa-solid fa-syringe mr-2"></i>Mapeamento Técnico</h3>
+        <div id="lista-dispositivos" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <section id="tab-pendencias" class="hidden-panel space-y-6">
+      <!-- Gerenciado dinamicamente via JS -->
+    </section>
+  </main>
+
+<script>
+const STORAGE_KEY = 'plantao_facil_v1';
+const $ = (id) => document.getElementById(id);
+let state = { pacientes: [], theme: 'light', activeTab: 'cadastro', pendenciaTab: 'exames', editingId: null };
+
+function defaultState(){ return { pacientes: [], theme: 'light', activeTab: 'cadastro', pendenciaTab: 'exames', editingId: null }; }
+function loadState(){ try { const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return defaultState(); const parsed = JSON.parse(raw); return { ...defaultState(), ...parsed, pacientes: Array.isArray(parsed.pacientes) ? parsed.pacientes : [] }; } catch { return defaultState(); } }
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function normalizeText(v){ return (v || '').trim(); }
+function getGroupValue(group){ const active = document.querySelector(`[data-toggle-group="${group}"] .pill.active-yes, [data-toggle-group="${group}"] .pill.active-no, [data-toggle-group="${group}"] .pill.active-unknown`); return active ? active.dataset.value : ''; }
+function setGroupValue(group, value){ document.querySelectorAll(`[data-toggle-group="${group}"] .pill`).forEach(btn => { btn.classList.remove('active-yes','active-no','active-unknown'); if (btn.dataset.value === value) { if (value === 'Sim') btn.classList.add('active-yes'); else if (value === 'Não') btn.classList.add('active-no'); else btn.classList.add('active-unknown'); } }); }
+
+function formatarDataBr(dStr){
+  if(!dStr) return '';
+  const pts = dStr.split('-');
+  return pts.length === 3 ? `${pts[2]}/${pts[1]}/${pts[0]}` : dStr;
+}
+
+window.onChangeSetor = function(val) {
+  $('cad-setor-outros').classList.toggle('hidden-panel', val !== 'Outros');
+};
+
+window.toggleVigTipo = function(btn) {
+  const col = btn.dataset.color;
+  btn.classList.toggle('active-tipo');
+  if (btn.classList.contains('active-tipo')) {
+    if (col === 'yellow') btn.style.cssText = "background-color: #eab308 !important; color: white !important; border-color: #ca8a04 !important;";
+    if (col === 'red') btn.style.cssText = "background-color: #ef4444 !important; color: white !important; border-color: #dc2626 !important;";
+    if (col === 'blue') btn.style.cssText = "background-color: #3b82f6 !important; color: white !important; border-color: #2563eb !important;";
+    if (col === 'grey') btn.style.cssText = "background-color: #64748b !important; color: white !important; border-color: #475569 !important;";
+  } else {
+    btn.style.cssText = "";
+  }
+};
+
+function bindToggleGroups(){ 
+  document.querySelectorAll('[data-toggle-group]').forEach(group => { 
+    group.addEventListener('click', (e) => { 
+      const btn = e.target.closest('.pill'); 
+      if (!btn) return; 
+      const groupName = group.dataset.toggleGroup; 
+      setGroupValue(groupName, btn.dataset.value); 
+      if (groupName === 'paliativos') $('paliativos-fields').classList.toggle('hidden-panel', btn.dataset.value !== 'Sim'); 
+      if (groupName === 'saida') $('termo-desistencia-box').classList.toggle('hidden-panel', btn.dataset.value !== 'Desistência de tratamento'); 
+      if (groupName === 'alergia') $('alergia-detalhes-box').classList.toggle('hidden-panel', btn.dataset.value !== 'Sim');
+      if (groupName === 'vigilancia') {
+        $('vigilancia-tipos-box').classList.toggle('hidden-panel', btn.dataset.value !== 'Sim');
+        if(btn.dataset.value !== 'Sim') {
+          document.querySelectorAll('.btn-vig-tipo').forEach(b => { b.classList.remove('active-tipo'); b.style.cssText = ""; });
+        }
+      }
+      saveState(); 
+    }); 
+  }); 
+}
+
+function switchTab(tab){ 
+  state.activeTab = tab; 
+  ['cadastro','equitativa','complexidade','dispositivos','pendencias'].forEach(t => { 
+    const panel = $(`tab-${t}`); 
+    const btn = $(`btn-${t}`); 
+    if (panel) panel.classList.toggle('hidden-panel', t !== tab); 
+    if (btn) { 
+      btn.classList.toggle('tab-active', t === tab); 
+      btn.classList.toggle('text-slate-500', t !== tab); 
+      btn.classList.toggle('border-transparent', t !== tab); 
+    } 
+  }); 
+  saveState(); 
+  renderAll(); 
+}
+
+function switchPendenciaTab(tab){ 
+  state.pendenciaTab = tab; 
+  ['exames','documentos','hemotransfusao'].forEach(t => { 
+    const btn = $(`btn-sub-${t}`); 
+    if (btn) btn.classList.toggle('subtab-active', t === tab); 
+  }); 
+  saveState(); 
+  renderSubPanelPendencias();
+  carregarPendenciasDoPaciente();
+}
+
+function salvarPaciente(){ 
+  const nome = normalizeText($('cad-nome').value); 
+  const leito = normalizeText($('cad-leito').value); 
+  if (!nome || !leito) return alert('Preencha nome do paciente e leito.'); 
+  
+  const sSel = $('cad-setor').value;
+  const sFinal = sSel === 'Outros' ? normalizeText($('cad-setor-outros').value) : sSel;
+  
+  const alOpt = getGroupValue('alergia') || 'Não';
+  const alQual = alOpt === 'Sim' ? normalizeText($('cad-alergia-qual').value) : '';
+  const alLatex = alOpt === 'Sim' ? $('cad-alergia-latex').checked : false;
+  
+  const vigOpt = getGroupValue('vigilancia') || 'Não';
+  let vigList = [];
+  if (vigOpt === 'Sim') {
+    document.querySelectorAll('.btn-vig-tipo.active-tipo').forEach(b => vigList.push(b.dataset.tipo));
+  }
+
+  if (state.editingId) {
+    const paciente = state.pacientes.find(p => p.id === state.editingId);
+    if (paciente) {
+      paciente.nome = nome;
+      paciente.leito = leito;
+      paciente.setor = sFinal;
+      paciente.setorSelecionado = sSel;
+      paciente.responsavel = normalizeText($('cad-responsavel').value);
+      paciente.complexidade = normalizeText($('cad-complexidade').value);
+      paciente.alergia = alOpt;
+      paciente.alergiaQual = alQual;
+      paciente.alergiaLatex = alLatex;
+      paciente.vigilancia = vigOpt;
+      paciente.tiposVigilancia = vigList;
+      paciente.notificacao = getGroupValue('notificacao') || 'Não';
+      paciente.paliativos = getGroupValue('paliativos') || 'Não';
+      paciente.paliativoFamiliar = normalizeText($('cad-paliativo-familiar').value);
+      paciente.paliativoMedico = normalizeText($('cad-paliativo-medico').value);
+      paciente.paliativoCrm = normalizeText($('cad-paliativo-crm').value);
+      paciente.saida = getGroupValue('saida') || 'Internado';
+      paciente.termo = getGroupValue('termo') || 'Não';
+      paciente.religiao = normalizeText($('cad-religiao').value);
+      paciente.sangue = getGroupValue('sangue') || '';
+      paciente.obs = normalizeText($('cad-obs').value);
+    }
+    state.editingId = null;
+    $('btn-salvar-cadastro').textContent = 'Salvar Paciente no Leito';
+  } else {
+    const paciente = { 
+      id: crypto.randomUUID(), 
+      nome, leito, 
+      setor: sFinal, 
+      setorSelecionado: sSel,
+      responsavel: normalizeText($('cad-responsavel').value), 
+      complexidade: normalizeText($('cad-complexidade').value), 
+      alergia: alOpt, 
+      alergiaQual: alQual,
+      alergiaLatex: alLatex,
+      vigilancia: vigOpt, 
+      tiposVigilancia: vigList,
+      notificacao: getGroupValue('notificacao') || 'Não', 
+      paliativos: getGroupValue('paliativos') || 'Não', 
+      paliativoFamiliar: normalizeText($('cad-paliativo-familiar').value), 
+      paliativoMedico: normalizeText($('cad-paliativo-medico').value), 
+      paliativoCrm: normalizeText($('cad-paliativo-crm').value), 
+      saida: getGroupValue('saida') || 'Internado', 
+      termo: getGroupValue('termo') || 'Não', 
+      religiao: normalizeText($('cad-religiao').value), 
+      sangue: getGroupValue('sangue') || '', 
+      obs: normalizeText($('cad-obs').value), 
+      dispositivos: [], 
+      dispositivosDatas: {},
+      outrosDispositivos: '', 
+      pendencias: { 
+        exames: { rotina: false, tomo: false, usg: false, doppler: false, rm: false, outros: "" }, 
+        documentos: { rg: false, cpf: false, res: false, vac: false, outros: "" }, 
+        hemotransfusao: { tipo: "", bolsa: "", reacao: "Não" } 
+      }, 
+      createdAt: new Date().toISOString() 
+    }; 
+    state.pacientes.unshift(paciente); 
+  }
+  
+  saveState(); 
+  clearCadastro(); 
+  renderAll(); 
+}
+
+function clearCadastro(){ 
+  ['cad-nome','cad-leito','cad-responsavel','cad-complexidade','cad-paliativo-familiar','cad-paliativo-medico','cad-paliativo-crm','cad-religiao','cad-obs','cad-alergia-qual','cad-setor-outros'].forEach(id => { if($(id)) $(id).value = ''; }); 
+  $('cad-setor').value = '';
+  $('cad-setor-outros').classList.add('hidden-panel');
+  $('cad-alergia-latex').checked = false;
+  $('alergia-detalhes-box').classList.add('hidden-panel');
+  $('vigilancia-tipos-box').classList.add('hidden-panel');
+  document.querySelectorAll('.btn-vig-tipo').forEach(b => { b.classList.remove('active-tipo'); b.style.cssText = ""; });
+
+  ['alergia','vigilancia','notificacao','paliativos','saida','termo','sangue'].forEach(g => setGroupValue(g, '')); 
+  $('paliativos-fields').classList.add('hidden-panel'); 
+  $('termo-desistencia-box').classList.add('hidden-panel'); 
+  $('jeova-box').classList.add('hidden-panel'); 
+  state.editingId = null;
+  $('btn-salvar-cadastro').textContent = 'Salvar Paciente no Leito';
+}
+
+function renderResumo(){ 
+  const ativos = state.pacientes.filter(p => p.saida === 'Internado' || p.saida === 'Alta hospitalar' || p.saida === '').length; 
+  
+  let somaDispositivos = 0;
+  let somaPendencias = 0;
+
+  state.pacientes.forEach(p => {
+    if (p.dispositivos) somaDispositivos += p.dispositivos.length;
+    if (p.outrosDispositivos && p.outrosDispositivos.trim() !== '') somaDispositivos += 1;
+
+    if (p.pendencias && !Array.isArray(p.pendencias)) {
+      const ex = p.pendencias.exames || {};
+      if (ex.rotina) somaPendencias++; if (ex.tomo) somaPendencias++; if (ex.usg) somaPendencias++; if (ex.doppler) somaPendencias++; if (ex.rm) somaPendencias++;
+      if (ex.outros && ex.outros.trim() !== '') somaPendencias++;
+
+      const doc = p.pendencias.documentos || {};
+      if (doc.rg) somaPendencias++; if (doc.cpf) somaPendencias++; if (doc.res) somaPendencias++; if (doc.vac) somaPendencias++;
+      if (doc.outros && doc.outros.trim() !== '') somaPendencias++;
+
+      const hemo = p.pendencias.hemotransfusao || {};
+      if (hemo.tipo && hemo.tipo.trim() !== '') somaPendencias++;
+      if (hemo.bolsa && hemo.bolsa.trim() !== '') somaPendencias++;
+      if (hemo.reacao && hemo.reacao !== 'Não') somaPendencias++;
+    }
+  });
+
+  const historico = state.pacientes.filter(p => p.saida !== 'Internado').length; 
+  $('resumoAtivos').textContent = ativos; 
+  $('resumoDispositivos').textContent = somaDispositivos; 
+  $('resumoPendencias').textContent = somaPendencias; 
+  $('resumoHistorico').textContent = historico; 
+}
+
+function checarSeTemPendencia(p) {
+  if (!p.pendencias || Array.isArray(p.pendencias)) return false;
+  const ex = p.pendencias.exames || {}; const doc = p.pendencias.documentos || {}; const hemo = p.pendencias.hemotransfusao || {};
+  return !!(ex.rotina || ex.tomo || ex.usg || ex.doppler || ex.rm || ex.outros || doc.rg || doc.cpf || doc.res || doc.vac || doc.outros || hemo.tipo || hemo.bolsa || (hemo.reacao && hemo.reacao !== 'Não'));
+}
+
+function pacienteCard(p){ 
+  let alText = p.alergia || 'Não';
+  if(p.alergia === 'Sim') {
+    alText = `Sim (${p.alergiaQual || 'Não especificada'}${p.alergiaLatex ? ' • Látex!' : ''})`;
+  }
+  let vigText = p.vigilancia || 'Não';
+  if(p.vigilancia === 'Sim' && p.tiposVigilancia && p.tiposVigilancia.length) {
+    vigText = `Sim [${p.tiposVigilancia.join(', ')}]`;
+  }
+
+  return `<div class="border border-soft rounded-xl p-4 surface-2"><div class="flex flex-wrap items-start justify-between gap-3"><div><div class="font-bold text-lg">${p.nome} <span class="text-sm text-muted">- Leito ${p.leito}</span></div><div class="text-sm text-muted">${p.setor || 'Sem setor'} • ${p.responsavel || 'Sem responsável'}</div></div><div class="badge ${p.saida === 'Internado' ? 'bg-green-100 text-green-700' : 'bg-rose-100 text-rose-700'}">${p.saida || 'Internado'}</div></div><div class="mt-3 text-sm space-y-1"><div><strong>Complexidade:</strong> ${p.complexidade || '-'}</div><div><strong>Alergias:</strong> ${alText}</div><div><strong>Vigilância:</strong> ${vigText} | <strong>Notificação:</strong> ${p.notificacao || 'Não'}</div><div><strong>Paliativos:</strong> ${p.paliativos || 'Não'}</div><div><strong>Religião:</strong> ${p.religiao || '-'}</div><div><strong>Obs:</strong> ${p.obs || '-'}</div></div><div class="mt-3 flex flex-wrap gap-2"><button class="pill" onclick="editarPaciente('${p.id}')">Editar</button><button class="pill" onclick="removerPaciente('${p.id}')">Excluir</button></div></div>`; 
+}
+
+function renderPacientes(){ $('lista-pacientes').innerHTML = state.pacientes.filter(p => p.saida === 'Internado').length ? state.pacientes.filter(p => p.saida === 'Internado').map(pacienteCard).join('') : '<p class="text-muted">Nenhum paciente ativo cadastrado.</p>'; $('lista-historico').innerHTML = state.pacientes.filter(p => p.saida !== 'Internado').length ? state.pacientes.filter(p => p.saida !== 'Internado').map(pacienteCard).join('') : '<p class="text-muted">Sem histórico de saída.</p>'; }
+
+function renderDispositivos(){ 
+  const select = $('disp-paciente'); 
+  select.innerHTML = state.pacientes.length ? state.pacientes.map(p => `<option value="${p.id}">${p.nome} - Leito ${p.leito}</option>`).join('') : '<option value="">Sem pacientes</option>'; 
+  
+  const itens = ['Sonda vesical','Sonda nasogástrica','Cateter venoso central','Acesso venoso periférico','O2','Traqueostomia']; 
+  
+  $('dispositivos-container').innerHTML = itens.map(item => {
+    let aviso = '';
+    if(item === 'Acesso venoso periférico') aviso = '<span class="text-[11px] font-bold text-amber-600 block mt-1"><i class="fa-solid fa-clock"></i> Trocar a cada 72H</span>';
+    if(item === 'Sonda vesical' || item === 'Cateter venoso central') aviso = '<span class="text-[11px] font-bold text-blue-500 block mt-1"><i class="fa-solid fa-circle-info"></i> Troca recomendada a cada 30 dias</span>';
+    
+    const safeId = btoa(unescape(encodeURIComponent(item))).replace(/=/g, '');
+    return `
+      <div class="border border-soft rounded-xl p-3 surface-2 flex flex-col justify-between space-y-2">
+        <label class="flex items-center gap-2 font-bold text-sm cursor-pointer">
+          <input type="checkbox" value="${item}" id="chk-disp-${safeId}" onchange="document.getElementById('date-box-${safeId}').classList.toggle('hidden-panel', !this.checked)">
+          <span>${item}</span>
+        </label>
+        ${aviso}
+        <div id="date-box-${safeId}" class="hidden-panel space-y-1">
+          <label class="block text-[10px] text-muted uppercase font-bold">Data de Inserção:</label>
+          <input type="date" id="date-disp-${safeId}" class="mini-input py-1 px-2 text-xs">
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  carregarDispositivosDoPaciente();
+
+  $('lista-dispositivos').innerHTML = state.pacientes.filter(p => (p.dispositivos && p.dispositivos.length) || p.outrosDispositivos).map(p => {
+    const arrDisp = (p.dispositivos || []).map(d => {
+      const safeId = btoa(unescape(encodeURIComponent(d))).replace(/=/g, '');
+      const dt = p.dispositivosDatas && p.dispositivosDatas[safeId] ? ` (${formatarDataBr(p.dispositivosDatas[safeId])})` : '';
+      return `<span class="bg-teal-50 dark:bg-teal-950 border border-teal-200 dark:border-teal-900 px-2 py-0.5 rounded text-xs inline-block m-0.5">${d}${dt}</span>`;
+    }).join(' ');
+
+    return `
+      <div class="border border-soft rounded-xl p-4">
+        <div class="font-bold text-teal-700">${p.nome} - Leito ${p.leito}</div>
+        <div class="mt-2">${arrDisp || '<span class="text-muted text-xs">Nenhum fixado</span>'}</div>
+        ${p.outrosDispositivos ? `<div class="text-xs text-muted mt-2"><strong>Outros:</strong> ${p.outrosDispositivos}</div>` : ''}
+      </div>
+    `;
+  }).join('') || '<p class="text-muted">Sem mapeamento de dispositivos.</p>'; 
+}
+
+function carregarDispositivosDoPaciente(){
+  const id = $('disp-paciente').value;
+  if(!id) return;
+  const p = state.pacientes.find(x => x.id === id);
+  if(!p) return;
+
+  document.querySelectorAll('#dispositivos-container input[type="checkbox"]').forEach(chk => {
+    chk.checked = false;
+    const safeId = btoa(unescape(encodeURIComponent(chk.value))).replace(/=/g, '');
+    $('date-box-' + safeId).classList.add('hidden-panel');
+    $('date-disp-' + safeId).value = '';
+  });
+
+  if(p.dispositivos) {
+    p.dispositivos.forEach(d => {
+      const safeId = btoa(unescape(encodeURIComponent(d))).replace(/=/g, '');
+      const chk = document.getElementById(`chk-disp-${safeId}`);
+      if(chk) {
+        chk.checked = true;
+        $('date-box-' + safeId).classList.remove('hidden-panel');
+        if(p.dispositivosDatas && p.dispositivosDatas[safeId]) {
+          $('date-disp-' + safeId).value = p.dispositivosDatas[safeId];
+        }
+      }
+    });
+  }
+  $('disp-outros').value = p.outrosDispositivos || '';
+}
+
+function salvarDispositivos(){ 
+  const id = $('disp-paciente').value; 
+  const paciente = state.pacientes.find(p => p.id === id); 
+  if (!paciente) return alert('Selecione um paciente.'); 
+  
+  const chks = Array.from(document.querySelectorAll('#dispositivos-container input[type="checkbox"]:checked'));
+  paciente.dispositivos = chks.map(i => i.value); 
+  
+  paciente.dispositivosDatas = {};
+  chks.forEach(chk => {
+    const safeId = btoa(unescape(encodeURIComponent(chk.value))).replace(/=/g, '');
+    paciente.dispositivosDatas[safeId] = $('date-disp-' + safeId).value;
+  });
+
+  paciente.outrosDispositivos = normalizeText($('disp-outros').value); 
+  saveState(); 
+  renderAll(); 
+  alert('Dispositivos e datas salvas com sucesso!');
+}
+
+function usarPacientesAtivos(){ $('eq-pacientes').value = state.pacientes.filter(p => p.saida === 'Internado').length; }
+function calcularDivisaoEquitativa(){ const total = Number($('eq-pacientes').value || 0); const equipe = Number($('eq-plantao').value || 0); if (!total || !equipe) return alert('Preencha os dois campos.'); const base = Math.floor(total / equipe); const sobra = total % equipe; $('lista-equitativa').innerHTML = Array.from({ length: equipe }, (_, i) => `<div class="py-3 flex items-center justify-between"><span>Profissional ${i + 1}</span><strong>${base + (i < sobra ? 1 : 0)} pacientes</strong></div>`).join(''); $('resultado-equitativa').classList.remove('hidden-panel'); }
+
+function importarComplexidadeDoCadastro(){ const counts = { minimo: 0, intermediario: 0, alta: 0, intensivo: 0 }; state.pacientes.forEach(p => { const c = (p.complexidade || '').toLowerCase(); if (c.includes('mín') || c.includes('min')) counts.minimo++; else if (c.includes('inter')) counts.intermediario++; else if (c.includes('intens')) counts.intensivo++; else if (c.includes('alta') || c.includes('semi')) counts.alta++; }); $('comp-minimo').value = counts.minimo; $('comp-intermediario').value = counts.intermediario; $('comp-alta').value = counts.alta; $('comp-intensivo').value = counts.intensivo; }
+
+function calcularDivisaoComplexidade(){ 
+  const min = Number($('comp-minimo').value || 0); 
+  const inter = Number($('comp-intermediario').value || 0); 
+  const alta = Number($('comp-alta').value || 0); 
+  const intens = Number($('comp-intensivo').value || 0); 
+  const equipe = Number($('comp-equipe').value || 0); 
+  if (!equipe) return alert('Informe a quantidade de profissionais no plantão.'); 
+
+  const pontosTotal = min * 1 + inter * 2 + alta * 3 + intens * 4;
+  
+  // Criando a estrutura de profissionais com contadores individuais de carga
+  let profissionais = Array.from({ length: equipe }, (_, i) => ({
+    nome: `Profissional ${i + 1}`,
+    minimo: 0,
+    intermediario: 0,
+    alta: 0,
+    intensivo: 0,
+    pontos: 0
+  }));
+
+  // Função para distribuir as complexidades usando algoritmo guloso (balanceamento ótimo de carga)
+  const distribuirCategoria = (quantidade, peso, chave) => {
+    for (let k = 0; k < quantidade; k++) {
+      // Ordena para que o profissional com MENOS pontos receba o próximo paciente pesado
+      profissionais.sort((a, b) => a.pontos - b.pontos);
+      profissionais[0][chave]++;
+      profissionais[0].pontos += peso;
+    }
+  };
+
+  // Distribuindo do mais pesado ao mais leve para garantir o equilíbrio crítico perfeito
+  distribuirCategoria(intens, 4, 'intensivo');
+  distribuirCategoria(alta, 3, 'alta');
+  distribuirCategoria(inter, 2, 'intermediario');
+  distribuirCategoria(min, 1, 'minimo');
+
+  // Reordena pelo nome original para manter a exibição padronizada na tela
+  profissionais.sort((a, b) => a.nome.localeCompare(b.nome));
+
+  let htmlResult = `
+    <div class="mb-4 p-4 bg-teal-50 dark:bg-teal-950/40 rounded-xl text-sm space-y-1 border border-teal-200 dark:border-teal-900">
+      <div><strong>Impacto Assistencial Total:</strong> ${pontosTotal} pontos</div>
+      <div><strong>Carga Teórica Média por Profissional:</strong> ${(pontosTotal / equipe).toFixed(1)} pontos</div>
+    </div>
+    <div class="space-y-3">
+  `;
+
+  profissionais.forEach(p => {
+    let subBadges = [];
+    if (p.intensivo) subBadges.push(`<span class="bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 text-xs px-2 py-0.5 rounded font-bold">${p.intensivo} Intensivo(s)</span>`);
+    if (p.alta) subBadges.push(`<span class="bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-xs px-2 py-0.5 rounded font-bold">${p.alta} Alta Dep.</span>`);
+    if (p.intermediario) subBadges.push(`<span class="bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 text-xs px-2 py-0.5 rounded font-bold">${p.intermediario} Intermed.</span>`);
+    if (p.minimo) subBadges.push(`<span class="bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 text-xs px-2 py-0.5 rounded font-bold">${p.minimo} Mínimo(s)</span>`);
+
+    htmlResult += `
+      <div class="p-4 border border-soft rounded-xl surface-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div class="space-y-1.5">
+          <span class="font-bold text-base block text-slate-800 dark:text-slate-200">${p.nome}</span>
+          <div class="flex flex-wrap gap-1.5">${subBadges.join('') || '<span class="text-xs text-muted">Sem pacientes alocados</span>'}</div>
+        </div>
+        <div class="text-right flex items-center sm:block">
+          <span class="badge bg-teal-600 text-white font-black px-3 py-1 text-sm shadow-sm">${p.pontos} pts</span>
+        </div>
+      </div>
+    `;
+  });
+
+  htmlResult += '</div>';
+  $('lista-complexidade').innerHTML = htmlResult;
+  $('resultado-complexidade').classList.remove('hidden-panel');
+}
+
+function editarPaciente(id){ 
+  const p = state.pacientes.find(x => x.id === id); 
+  if (!p) return; 
+  state.editingId = id;
+
+  $('cad-nome').value = p.nome; 
+  $('cad-leito').value = p.leito; 
+  $('cad-responsavel').value = p.responsavel || ''; 
+  $('cad-complexidade').value = p.complexidade || ''; 
+  $('cad-paliativo-familiar').value = p.paliativoFamiliar || ''; 
+  $('cad-paliativo-medico').value = p.paliativoMedico || ''; 
+  $('cad-paliativo-crm').value = p.paliativoCrm || ''; 
+  $('cad-religiao').value = p.religiao || ''; 
+  $('cad-obs').value = p.obs || ''; 
+  
+  if (p.setorSelecionado) {
+    $('cad-setor').value = p.setorSelecionado;
+    if (p.setorSelecionado === 'Outros') {
+      $('cad-setor-outros').value = p.setor || '';
+      $('cad-setor-outros').classList.remove('hidden-panel');
+    } else {
+      $('cad-setor-outros').classList.add('hidden-panel');
+    }
+  } else if (p.setor) {
+    const opts = ['Clínica Médica', 'Cirúrgica', 'UTI', 'Pediatria', 'UTI Pediátrica'];
+    if (opts.includes(p.setor)) {
+      $('cad-setor').value = p.setor;
+    } else {
+      $('cad-setor').value = 'Outros';
+      $('cad-setor-outros').value = p.setor;
+      $('cad-setor-outros').classList.remove('hidden-panel');
+    }
+  }
+
+  setGroupValue('alergia', p.alergia || '');
+  if (p.alergia === 'Sim') {
+    $('alergia-detalhes-box').classList.remove('hidden-panel');
+    $('cad-alergia-qual').value = p.alergiaQual || '';
+    $('cad-alergia-latex').checked = !!p.alergiaLatex;
+  } else {
+    $('alergia-detalhes-box').classList.add('hidden-panel');
+  }
+
+  setGroupValue('vigilancia', p.vigilancia || '');
+  if (p.vigilancia === 'Sim') {
+    $('vigilancia-tipos-box').classList.remove('hidden-panel');
+    const tVig = p.tiposVigilancia || [];
+    document.querySelectorAll('.btn-vig-tipo').forEach(b => {
+      if (tVig.includes(b.dataset.tipo)) {
+        b.classList.add('active-tipo');
+        const col = b.dataset.color;
+        if (col === 'yellow') b.style.cssText = "background-color: #eab308 !important; color: white !important; border-color: #ca8a04 !important;";
+        if (col === 'red') b.style.cssText = "background-color: #ef4444 !important; color: white !important; border-color: #dc2626 !important;";
+        if (col === 'blue') b.style.cssText = "background-color: #3b82f6 !important; color: white !important; border-color: #2563eb !important;";
+        if (col === 'grey') b.style.cssText = "background-color: #64748b !important; color: white !important; border-color: #475569 !important;";
+      } else {
+        b.classList.remove('active-tipo'); b.style.cssText = "";
+      }
+    });
+  } else {
+    $('vigilancia-tipos-box').classList.add('hidden-panel');
+  }
+
+  ['notificacao','paliativos','saida','termo','sangue'].forEach(g => setGroupValue(g, p[g] || '')); 
+  
+  $('paliativos-fields').classList.toggle('hidden-panel', p.paliativos !== 'Sim'); 
+  $('termo-desistencia-box').classList.toggle('hidden-panel', p.saida !== 'Desistência de tratamento'); 
+  $('jeova-box').classList.toggle('hidden-panel', !String(p.religiao || '').toLowerCase().includes('jeová')); 
+  
+  $('btn-salvar-cadastro').textContent = 'Atualizar Dados do Paciente';
+  switchTab('cadastro'); 
+}
+
+function removerPaciente(id, silent = false){ 
+  if(!silent && !confirm('Tem certeza que deseja excluir este paciente?')) return;
+  state.pacientes = state.pacientes.filter(p => p.id !== id); 
+  if (state.editingId === id) state.editingId = null;
+  saveState(); 
+  renderAll(); 
+}
+
+function compartirPorWhatsApp(){ const texto = encodeURIComponent(`Plantão Fácil\nPacientes ativos: ${$('resumoAtivos').textContent}\nTotal de Dispositivos: ${$('resumoDispositivos').textContent}\nTotal de Pendências: ${$('resumoPendencias').textContent}`); window.open(`https://wa.me/?text=${texto}`, '_blank'); }
+function compartirPorEmail(){ const subject = encodeURIComponent('Resumo do Plantão Fácil'); const body = encodeURIComponent(`Pacientes ativos: ${$('resumoAtivos').textContent}\nTotal de Dispositivos: ${$('resumoDispositivos').textContent}\nTotal de Pendências: ${$('resumoPendencias').textContent}`); window.location.href = `mailto:?subject=${subject}&body=${body}`; }
+function applyTheme(theme){ document.documentElement.dataset.theme = theme; state.theme = theme; $('themeToggle').innerHTML = theme === 'dark' ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>'; saveState(); }
+function initJeovaWatcher(){ $('cad-religiao').addEventListener('input', () => { const show = $('cad-religiao').value.toLowerCase().includes('jeová'); $('jeova-box').classList.toggle('hidden-panel', !show); }); }
+function bindTheme(){ $('themeToggle').addEventListener('click', () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); }); }
+
+/* ==========================================
+   GESTÃO INTEGRADA DA ABA DE PENDÊNCIAS
+   ========================================== */
+function renderPendencias(){ 
+  const options = state.pacientes.length 
+    ? state.pacientes.map(p => `<option value="${p.id}" ${state.editingId === p.id ? 'selected' : ''}>${p.nome} - Leito ${p.leito} ${state.editingId === p.id ? '(Editando)' : ''}</option>`).join('') 
+    : '<option value="">Sem pacientes cadastrados</option>';
+
+  $('tab-pendencias').innerHTML = `
+    <div class="surface p-6 rounded-xl shadow-sm border border-soft space-y-6">
+      <h2 class="text-lg font-bold"><i class="fa-solid fa-file-circle-exclamation text-teal-600 mr-2"></i>Controle de Pendências por Paciente</h2>
+      
+      <div>
+        <label class="block text-sm font-medium mb-1">Selecione o Paciente</label>
+        <select id="pend-paciente" class="mini-input" onchange="carregarPendenciasDoPaciente()">
+          ${options}
+        </select>
+      </div>
+
+      <div class="flex flex-wrap gap-2 border-b border-soft pb-3">
+        <button onclick="switchPendenciaTab('exames')" id="btn-sub-exames" class="subtab-btn border px-4 py-2 rounded-lg font-semibold min-h-[44px]">Exames</button>
+        <button onclick="switchPendenciaTab('documentos')" id="btn-sub-documentos" class="subtab-btn border px-4 py-2 rounded-lg font-semibold min-h-[44px]">Documentos</button>
+        <button onclick="switchPendenciaTab('hemotransfusao')" id="btn-sub-hemotransfusao" class="subtab-btn border px-4 py-2 rounded-lg font-semibold min-h-[44px]">Hemotransfusão</button>
+      </div>
+
+      <div id="sub-panel-container" class="py-2"></div>
+
+      <button onclick="salvarPendencias()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-4 rounded-lg shadow-md min-h-[44px]">
+        Salvar Pendências no Perfil do Paciente
+      </button>
+    </div>
+
+    <div class="surface p-6 rounded-xl shadow-sm border border-soft">
+      <h3 class="text-md font-bold mb-3 text-teal-600"><i class="fa-solid fa-list-check mr-2"></i>Mapeamento Geral de Pendências</h3>
+      <div id="lista-pacientes-pendencias" class="space-y-3"></div>
+    </div>
+  `; 
+
+  ['exames','documentos','hemotransfusao'].forEach(t => {
+    const btn = $(`btn-sub-${t}`);
+    if (btn) btn.classList.toggle('subtab-active', t === state.pendenciaTab);
+  });
+
+  renderSubPanelPendencias();
+  carregarPendenciasDoPaciente();
+  renderListaGeralPendencias();
+}
+
+function renderSubPanelPendencias() {
+  const container = $('sub-panel-container');
+  if (!container) return;
+
+  if (state.pendenciaTab === 'exames') {
+    container.innerHTML = `
+      <div class="space-y-4">
+        <label class="block text-sm font-medium mb-1">Selecione os exames pendentes:</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <label class="flex items-center gap-2 border border-soft rounded-lg px-3 py-2"><input type="checkbox" id="p-ex-rotina"> <span>Laboratório na rotina</span></label>
+          <label class="flex items-center gap-2 border border-soft rounded-lg px-3 py-2"><input type="checkbox" id="p-ex-tomo"> <span>Tomografia</span></label>
+          <label class="flex items-center gap-2 border border-soft rounded-lg px-3 py-2"><input type="checkbox" id="p-ex-usg"> <span>USG</span></label>
+          <label class="flex items-center gap-2 border border-soft rounded-lg px-3 py-2"><input type="checkbox" id="p-ex-doppler"> <span>Doppler</span></label>
+          <label class="flex items-center gap-2 border border-soft rounded-lg px-3 py-2"><input type="checkbox" id="p-ex-rm"> <span>Ressonância Magnética</span></label>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Outro exame pendente:</label>
+          <input id="p-ex-outros" class="mini-input" placeholder="Digite qual outro exame está pendente...">
+        </div>
+      </div>
+    `;
+  } else if (state.pendenciaTab === 'documentos') {
+    container.innerHTML = `
+      <div class="space-y-4">
+        <label class="block text-sm font-medium mb-1">Selecione os documentos pendentes:</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <label class="flex items-center gap-2 border border-soft rounded-lg px-3 py-2"><input type="checkbox" id="p-doc-rg"> <span>RG</span></label>
+          <label class="flex items-center gap-2 border border-soft rounded-lg px-3 py-2"><input type="checkbox" id="p-doc-cpf"> <span>CPF</span></label>
+          <label class="flex items-center gap-2 border border-soft rounded-lg px-3 py-2"><input type="checkbox" id="p-doc-res"> <span>Comprovante de Residência</span></label>
+          <label class="flex items-center gap-2 border border-soft rounded-lg px-3 py-2"><input type="checkbox" id="p-doc-vac"> <span>Cartão Vacinal COVID</span></label>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Outro documento pendente:</label>
+          <input id="p-doc-outros" class="mini-input" placeholder="Digite qual outro documento está pendente...">
+        </div>
+      </div>
+    `;
+  } else if (state.pendenciaTab === 'hemotransfusao') {
+    container.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Tipo de Hemoderivado Recebido</label>
+          <input id="p-hemo-tipo" class="mini-input" placeholder="Ex: Concentrado de Hemácias, Plasma">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Número da Bolsa</label>
+          <input id="p-hemo-bolsa" class="mini-input" placeholder="Ex: Bolsa nº 123456">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Houve reação adversa?</label>
+          <select id="p-hemo-reacao" class="mini-input">
+            <option value="Não">Não</option>
+            <option value="Sim">Sim</option>
+            <option value="Em monitoramento">Em monitoramento</option>
+          </select>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function carregarPendenciasDoPaciente(){
+  const id = $('pend-paciente') ? $('pend-paciente').value : null;
+  if (!id) return;
+  const p = state.pacientes.find(x => x.id === id);
+  if (!p) return;
+
+  if (!p.pendencias || Array.isArray(p.pendencias)) {
+    p.pendencias = {
+      exames: { rotina: false, tomo: false, usg: false, doppler: false, rm: false, outros: "" },
+      documentos: { rg: false, cpf: false, res: false, vac: false, outros: "" },
+      hemotransfusao: { tipo: "", bolsa: "", reacao: "Não" }
+    };
+  }
+
+  if (state.pendenciaTab === 'exames') {
+    const ex = p.pendencias.exames || {};
+    if ($('p-ex-rotina')) $('p-ex-rotina').checked = !!ex.rotina;
+    if ($('p-ex-tomo')) $('p-ex-tomo').checked = !!ex.tomo;
+    if ($('p-ex-usg')) $('p-ex-usg').checked = !!ex.usg;
+    if ($('p-ex-doppler')) $('p-ex-doppler').checked = !!ex.doppler;
+    if ($('p-ex-rm')) $('p-ex-rm').checked = !!ex.rm;
+    if ($('p-ex-outros')) $('p-ex-outros').value = ex.outros || "";
+  } else if (state.pendenciaTab === 'documentos') {
+    const doc = p.pendencias.documentos || {};
+    if ($('p-doc-rg')) $('p-doc-rg').checked = !!doc.rg;
+    if ($('p-doc-cpf')) $('p-doc-cpf').checked = !!doc.cpf;
+    if ($('p-doc-res')) $('p-doc-res').checked = !!doc.res;
+    if ($('p-doc-vac')) $('p-doc-vac').checked = !!doc.vac;
+    if ($('p-doc-outros')) $('p-doc-outros').value = doc.outros || "";
+  } else if (state.pendenciaTab === 'hemotransfusao') {
+    const hemo = p.pendencias.hemotransfusao || {};
+    if ($('p-hemo-tipo')) $('p-hemo-tipo').value = hemo.tipo || "";
+    if ($('p-hemo-bolsa')) $('p-hemo-bolsa').value = hemo.bolsa || "";
+    if ($('p-hemo-reacao')) $('p-hemo-reacao').value = hemo.reacao || "Não";
+  }
+}
+
+function salvarPendencias(){
+  const id = $('pend-paciente') ? $('pend-paciente').value : null;
+  if (!id) return alert('Selecione um paciente para gravar as pendências.');
+  const p = state.pacientes.find(x => x.id === id);
+  if (!p) return;
+
+  if (!p.pendencias || Array.isArray(p.pendencias)) {
+    p.pendencias = { exames: {}, documentos: {}, hemotransfusao: {} };
+  }
+
+  if (state.pendenciaTab === 'exames') {
+    p.pendencias.exames = {
+      rotina: $('p-ex-rotina') ? $('p-ex-rotina').checked : false,
+      tomo: $('p-ex-tomo') ? $('p-ex-tomo').checked : false,
+      usg: $('p-ex-usg') ? $('p-ex-usg').checked : false,
+      doppler: $('p-ex-doppler') ? $('p-ex-doppler').checked : false,
+      rm: $('p-ex-rm') ? $('p-ex-rm').checked : false,
+      outros: $('p-ex-outros') ? normalizeText($('p-ex-outros').value) : ""
+    };
+  } else if (state.pendenciaTab === 'documentos') {
+    p.pendencias.documentos = {
+      rg: $('p-doc-rg') ? $('p-doc-rg').checked : false,
+      cpf: $('p-doc-cpf') ? $('p-doc-cpf').checked : false,
+      res: $('p-doc-res') ? $('p-doc-res').checked : false,
+      vac: $('p-doc-vac') ? $('p-doc-vac').checked : false,
+      outros: $('p-doc-outros') ? normalizeText($('p-doc-outros').value) : ""
+    };
+  } else if (state.pendenciaTab === 'hemotransfusao') {
+    p.pendencias.hemotransfusao = {
+      tipo: $('p-hemo-tipo') ? normalizeText($('p-hemo-tipo').value) : "",
+      bolsa: $('p-hemo-bolsa') ? normalizeText($('p-hemo-bolsa').value) : "",
+      reacao: $('p-hemo-reacao') ? $('p-hemo-reacao').value : "Não"
+    };
+  }
+
+  saveState();
+  renderAll();
+  alert('Pendências atualizadas com sucesso no perfil do paciente!');
+}
+
+function renderListaGeralPendencias(){
+  const lista = $('lista-pacientes-pendencias');
+  if (!lista) return;
+
+  const comPendencia = state.pacientes.filter(checarSeTemPendencia);
+  if (!comPendencia.length) {
+    lista.innerHTML = '<p class="text-muted">Nenhum paciente com pendências registradas.</p>';
+    return;
+  }
+
+  lista.innerHTML = comPendencia.map(p => {
+    const ex = p.pendencias.exames || {}; const doc = p.pendencias.documentos || {}; const hemo = p.pendencias.hemotransfusao || {};
+
+    let itens = [];
+    if (ex.rotina) itens.push('Lab. Rotina');
+    if (ex.tomo) itens.push('Tomografia');
+    if (ex.usg) itens.push('USG');
+    if (ex.doppler) itens.push('Doppler');
+    if (ex.rm) itens.push('Ressonância');
+    if (ex.outros) itens.push(`Exame: ${ex.outros}`);
+
+    if (doc.rg) itens.push('RG');
+    if (doc.cpf) itens.push('CPF');
+    if (doc.res) itens.push('Comp. Residência');
+    if (doc.vac) itens.push('Vacina COVID');
+    if (doc.outros) itens.push(`Doc: ${doc.outros}`);
+
+    if (hemo.tipo) {
+      itens.push(`Hemotransfusão: ${hemo.tipo} [Bolsa: ${hemo.bolsa || 'N/I'}] (Reação: ${hemo.reacao})`);
+    }
+
+    return `
+      <div class="border border-soft rounded-xl p-4 surface-2">
+        <div class="font-bold text-base text-teal-700">${p.nome} - Leito ${p.leito}</div>
+        <div class="text-sm mt-1 text-slate-600 dark:text-slate-300">
+          <strong>Pendências Ativas:</strong> ${itens.join(' • ')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAll(){ 
+  renderResumo(); 
+  renderPacientes(); 
+  renderDispositivos(); 
+  if (state.activeTab === 'pendencias') renderPendencias(); 
+}
+
+document.addEventListener('DOMContentLoaded', () => { 
+  state = loadState(); 
+  applyTheme(state.theme || 'light'); 
+  bindToggleGroups(); 
+  bindTheme(); 
+  initJeovaWatcher(); 
+  switchTab(state.activeTab || 'cadastro'); 
+  renderAll(); 
+});
+
+window.switchTab = switchTab;
+window.switchPendenciaTab = switchPendenciaTab;
+window.salvarPaciente = salvarPaciente;
+window.usarPacientesAtivos = usarPacientesAtivos;
+window.calcularDivisaoEquitativa = calcularDivisaoEquitativa;
+window.importarComplexidadeDoCadastro = importarComplexidadeDoCadastro;
+window.calcularDivisaoComplexidade = calcularDivisaoComplexidade;
+window.salvarDispositivos = salvarDispositivos;
+window.compartilharPorWhatsApp = compartilharPorWhatsApp;
+window.compartilharPorEmail = compartilharPorEmail;
+window.editarPaciente = editarPaciente;
+window.removerPaciente = removerPaciente;
+window.carregarPendenciasDoPaciente = carregarPendenciasDoPaciente;
+window.salvarPendencias = salvarPendencias;
+window.carregarDispositivosDoPaciente = carregarDispositivosDoPaciente;
+</script>
+</body>
+</html>
